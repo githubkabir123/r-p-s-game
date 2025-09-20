@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rock Paper Scissors Game</title>
+  <style>
+    /* ---------- Global Styles ---------- */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Poppins", sans-serif;
+    }
+
+    body {
+      background: linear-gradient(to bottom right, #6a11cb, #2575fc);
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 2.5rem;
+      margin-bottom: 20px;
+      text-shadow: 2px 2px 5px rgba(0,0,0,0.4);
+    }
+
+    /* ---------- Game Container ---------- */
+    .game-container {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 20px;
+      border-radius: 15px;
+      width: 95%;
+      max-width: 600px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ---------- Choices ---------- */
+    .choices {
+      display: flex;
+      justify-content: space-around;
+      width: 100%;
+      margin: 20px 0;
+    }
+
+    .choice {
+      background: rgba(255, 255, 255, 0.15);
+      padding: 15px;
+      border-radius: 50%;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.3s ease;
+      font-size: 2.5rem;
+      user-select: none;
+      border: 2px solid rgba(255,255,255,0.3);
+    }
+
+    .choice:hover {
+      transform: scale(1.2);
+      background: rgba(255,255,255,0.25);
+    }
+
+    /* ---------- Result ---------- */
+    .result {
+      text-align: center;
+      font-size: 1.3rem;
+      margin-top: 15px;
+      font-weight: bold;
+    }
+
+    /* ---------- Scoreboard ---------- */
+    .scoreboard {
+      display: flex;
+      justify-content: space-around;
+      width: 100%;
+      margin: 20px 0;
+    }
+
+    .score-box {
+      text-align: center;
+    }
+
+    .score-box h2 {
+      font-size: 1rem;
+      color: #fff;
+      opacity: 0.8;
+    }
+
+    .score-box p {
+      font-size: 1.8rem;
+      font-weight: bold;
+    }
+
+    /* ---------- Buttons ---------- */
+    .btn {
+      margin-top: 20px;
+      padding: 10px 20px;
+      background: #fff;
+      color: #2575fc;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 1rem;
+      transition: background 0.3s;
+    }
+
+    .btn:hover {
+      background: #f1f1f1;
+    }
+
+    /* ---------- Confetti ---------- */
+    .confetti {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      background-color: #fff;
+      top: 0;
+      animation: fall 3s linear forwards;
+      opacity: 0.9;
+    }
+
+    @keyframes fall {
+      0% { transform: translateY(0) rotate(0deg); }
+      100% { transform: translateY(100vh) rotate(720deg); }
+    }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 500px) {
+      h1 {
+        font-size: 2rem;
+      }
+
+      .choice {
+        font-size: 2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>Rock • Paper • Scissors</h1>
+  
+  <div class="game-container">
+    <!-- Scoreboard -->
+    <div class="scoreboard">
+      <div class="score-box">
+        <h2>You</h2>
+        <p id="player-score">0</p>
+      </div>
+      <div class="score-box">
+        <h2>CPU</h2>
+        <p id="cpu-score">0</p>
+      </div>
+    </div>
+
+    <!-- Choices -->
+    <div class="choices">
+      <div class="choice" data-choice="rock">✊</div>
+      <div class="choice" data-choice="paper">✋</div>
+      <div class="choice" data-choice="scissors">✌️</div>
+    </div>
+
+    <!-- Result -->
+    <div class="result" id="result">Make your move!</div>
+
+    <!-- Reset Button -->
+    <button class="btn" id="reset-btn">Reset Game</button>
+  </div>
+
+  <script>
+    const choices = document.querySelectorAll('.choice');
+    const resultDiv = document.getElementById('result');
+    const playerScoreDiv = document.getElementById('player-score');
+    const cpuScoreDiv = document.getElementById('cpu-score');
+    const resetBtn = document.getElementById('reset-btn');
+
+    let playerScore = 0;
+    let cpuScore = 0;
+
+    const options = ['rock', 'paper', 'scissors'];
+
+    // ---------- Play Tone ----------
+    function playTone(freq) {
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const oscillator = audioCtx.createOscillator();
+      const gainNode = audioCtx.createGain();
+
+      oscillator.type = 'sine';
+      oscillator.frequency.value = freq;
+      oscillator.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+
+      oscillator.start();
+      gainNode.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.3);
+      setTimeout(() => oscillator.stop(), 300);
+    }
+
+    // ---------- Confetti ----------
+    function launchConfetti() {
+      for (let i = 0; i < 40; i++) {
+        const confetti = document.createElement('div');
+        confetti.classList.add('confetti');
+        confetti.style.left = Math.random() * 100 + 'vw';
+        confetti.style.backgroundColor = `hsl(${Math.random() * 360}, 70%, 60%)`;
+        confetti.style.animationDuration = 2 + Math.random() * 2 + 's';
+        document.body.appendChild(confetti);
+
+        setTimeout(() => {
+          confetti.remove();
+        }, 4000);
+      }
+    }
+
+    // ---------- Decide Winner ----------
+    function getWinner(player, cpu) {
+      if (player === cpu) return 'Tie';
+      if (
+        (player === 'rock' && cpu === 'scissors') ||
+        (player === 'scissors' && cpu === 'paper') ||
+        (player === 'paper' && cpu === 'rock')
+      ) return 'You Win';
+      return 'CPU Wins';
+    }
+
+    // ---------- Game Logic ----------
+    function playGame(playerChoice) {
+      const cpuChoice = options[Math.floor(Math.random() * options.length)];
+      const winner = getWinner(playerChoice, cpuChoice);
+
+      resultDiv.innerHTML = `
+        You chose <strong>${playerChoice}</strong> • CPU chose <strong>${cpuChoice}</strong><br>
+        <span style="font-size:1.5rem;">${winner}</span>
+      `;
+
+      if (winner === 'You Win') {
+        playerScore++;
+        playTone(600);
+        launchConfetti();
+      } else if (winner === 'CPU Wins') {
+        cpuScore++;
+        playTone(200);
+      } else {
+        playTone(400);
+      }
+
+      playerScoreDiv.textContent = playerScore;
+      cpuScoreDiv.textContent = cpuScore;
+    }
+
+    // ---------- Event Listeners ----------
+    choices.forEach(choice => {
+      choice.addEventListener('click', () => playGame(choice.dataset.choice));
+    });
+
+    resetBtn.addEventListener('click', () => {
+      playerScore = 0;
+      cpuScore = 0;
+      playerScoreDiv.textContent = 0;
+      cpuScoreDiv.textContent = 0;
+      resultDiv.textContent = 'Make your move!';
+    });
+  </script>
+</body>
+</html>
